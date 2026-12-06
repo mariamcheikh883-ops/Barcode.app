@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generateur Code-Barres CODE128</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app-card {
+      width: 100%;
+      max-width: 440px;
+      background: #f8fafc;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+    .header {
+      background: #0f172a;
+      color: #ffffff;
+      text-align: center;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .body {
+      padding: 20px 24px 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 6px;
+    }
+    .code-row {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="text"] {
+      flex: 1;
+      font-family: Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 10px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #2563eb;
+    }
+    .btn-mini {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 0 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-mini:hover { background: #cbd5e1; }
+    .preview-box {
+      margin: 16px 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .btn-main {
+      flex: 1;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-save { background: #2563eb; }
+    .btn-save:hover { background: #1d4ed8; }
+    .btn-print { background: #16a34a; }
+    .btn-print:hover { background: #15803d; }
+    .status {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #0284c7;
+      min-height: 18px;
+    }
+    .footer {
+      background: #f1f5f9;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      padding: 8px;
+      font-size: 12px;
+      font-style: italic;
+      color: #475569;
+    }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .app-card { box-shadow: none; border: none; max-width: 100%; }
+      .header, label, .code-row, .btn-row, .status, .footer { display: none !important; }
+      .body { padding: 0; }
+      .preview-box { border: none; margin: 0; padding: 0; }
+      @page { margin: 5mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-card">
+    <div class="header">Generateur Code-Barres CODE128</div>
+    <div class="body">
+      <label for="codeInput">Code article / reference :</label>
+      <div class="code-row">
+        <input type="text" id="codeInput" value="BR1002" autocomplete="off" />
+        <button class="btn-mini" type="button" onclick="incrementerCode()">+1</button>
+        <button class="btn-mini" type="button" onclick="resetCode()">Reset</button>
+      </div>
+
+      <div class="preview-box">
+        <canvas id="barcodeCanvas"></canvas>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-main btn-save" type="button" onclick="enregistrerPNG()">Enregistrer PNG</button>
+        <button class="btn-main btn-print" type="button" onclick="window.print()">Imprimer</button>
+      </div>
+
+      <div class="status" id="statusText">Pret</div>
+    </div>
+    <div class="footer">Developpe par : Said</div>
+  </div>
+
+  <script>
+    const input = document.getElementById("codeInput");
+    const canvas = document.getElementById("barcodeCanvas");
+    const statusText = document.getElementById("statusText");
+
+    function genererBarcode() {
+      const texte = input.value.trim();
+      if (!texte) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        statusText.textContent = "Entrez un code valide";
+        statusText.style.color = "#dc2626";
+        return;
+      }
+      try {
+        JsBarcode(canvas, texte, {
+          format: "CODE128",
+          width: 2.2,
+          height: 75,
+          displayValue: true,
+          font: "Arial",
+          fontSize: 18,
+          textMargin: 6,
+          margin: 10,
+          background: "#ffffff",
+          lineColor: "#000000"
+        });
+        statusText.textContent = "Apercu pret : " + texte;
+        statusText.style.color = "#0284c7";
+      } catch (e) {
+        statusText.textContent = "Caractere non supporte par CODE128";
+        statusText.style.color = "#dc2626";
+      }
+    }
+
+    function incrementerCode() {
+      const texte = input.value.trim() || "BR1001";
+      const match = texte.match(/(\d+)$/);
+      if (match) {
+        const numStr = match[1];
+        const nextNum = String(parseInt(numStr, 10) + 1).padStart(numStr.length, "0");
+        input.value = texte.slice(0, match.index) + nextNum;
+      } else {
+        input.value = texte + "-1";
+      }
+      genererBarcode();
+      statusText.textContent = "Code incremente : " + input.value;
+    }
+
+    function resetCode() {
+      input.value = "BR1002";
+      genererBarcode();
+      statusText.textContent = "Code reinitialise a BR1002";
+    }
+
+    function enregistrerPNG() {
+      const texte = input.value.trim();
+      if (!texte) return;
+      const link = document.createElement("a");
+      link.download = texte + ".png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      statusText.textContent = "Enregistre : " + texte + ".png";
+    }
+
+    input.addEventListener("input", genererBarcode);
+    window.addEventListener("load", genererBarcode);
+  </script>
+</body>
+</html>
